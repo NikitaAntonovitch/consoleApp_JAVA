@@ -738,7 +738,6 @@ class S31402Project01 <T> {
             case COMPLEXNUMBER ->
                     result = process(selection, new ComplexNumberDataGenerator(), new ComplexNumberExecutor());
         }
-
         result.PresentResult(selection.presentationFormat);
     }
 
