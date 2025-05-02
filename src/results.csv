@@ -1,4 +1,0 @@
-Input Type: PERSON, Number of Elements: 100, Collection Type: LINKEDLIST, Test Type: SEARCH_INDEX, Result: 50 ns
-Input Type: INTEGER, Number of Elements: 100, Collection Type: HASHSET, Test Type: SEARCH_ELEMENT, Result: 42800 ns
-Input Type: PERSON, Number of Elements: 100, Collection Type: TREESET, Test Type: SEARCH_ELEMENT, Result: 50200 ns
-Input Type: PERSON, Number of Elements: 100, Collection Type: LINKEDLIST, Test Type: ADD, Result: 211900 ns

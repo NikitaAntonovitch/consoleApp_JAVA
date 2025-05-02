@@ -4,11 +4,10 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.List;
 import java.util.stream.IntStream;
-import java.util.stream.LongStream;
 
 enum InputType { INTEGER, DOUBLE, PERSON, MYCOLOR, LOCALDATATIME, COMPLEXNUMBER/*, NEW_TYPE */ }
 enum CollectionType { ARRAYLIST, LINKEDLIST, HASHSET, TREESET/*,NEW_COLLECTION*/ }
-enum TestType { ADD, SEARCH_ELEMENT, REMOVE, SEARCH_INDEX /*,NEW_TEST_TYPE */}
+enum TestType { ADD, SEARCH_BY_INDEX, REMOVE, SEARCH_BY_VALUE  /*,NEW_TEST_TYPE */}
 enum PresentationFormat { CONSOLE, CSV_FILE /*,NEW_OUTPUT_CHANEL*/ }
 /*new enum*/
 
@@ -17,18 +16,18 @@ interface DataGenerator<T> {
     List<T> generate(int size);
 }
 
-// Example implementation of Long data generator
+// Example implementation of Integer data generator
 class IntegerDataGenerator implements DataGenerator<Integer> {
-    public List<Integer> generate(int size) { // Generate Long from 0 to size-1
-        return IntStream.range(0, size)
+    public List<Integer> generate(int size) {
+        return IntStream.range(0, size) // Generate Integer from 0 to size-1
                 .boxed()// Box to Double
-                .toList();           // Collect as List<Long>
+                .toList();// Collect as List<Integer>
     }
 }
 
 class DoubleDataGenerator implements DataGenerator<Double> {
     public List<Double> generate(int size) {
-        return IntStream.range(0, size)    // Generate ints from 0 to size-1
+        return IntStream.range(0, size)    // Generate Integer from 0 to size-1
                 .mapToDouble(i -> i) // Convert to doubles
                 .boxed()             // Box to Double
                 .toList();           // Collect as List<Double>
@@ -51,7 +50,7 @@ class MyColorDataGenerator implements DataGenerator<MyColor> {
     }
 }
 
-class IntegerDateTimeDataGenerator implements DataGenerator<LocalDateTime> {
+class LocalDateTimeDataGenerator implements DataGenerator<LocalDateTime> {
     public List<LocalDateTime> generate(int size) {
         return IntStream.range(0, size)
                 .mapToObj(i -> LocalDateTime.now().plusSeconds(i)) // Convert i and autogenerate LocalDateTime objects
@@ -74,40 +73,31 @@ interface TestExecutor<T> {
 }
 
 class IntegerTestExecutor implements TestExecutor<Integer> {
-    final int ADDITIONAL_SIZE = 10; // Amount of additional elements to add
+    final int ADDITIONAL_SIZE = 100; // Amount of additional elements to add
     final int REMOVAL_INTERVAL = 2; // Remove every 2nd element
-    long SEARCH_INDEX = 0;            // Index to search (middle element)
+    int SEARCH_ELEMENT = 0;            // Index to search (middle element)
 
     @Override
     public TestResult execute(Collection<Integer> collection, TestType testType, UserSelectionSettings settings) {
-        long addTime = 0;
-        long searchTime = 0;
-        long removeTime = 0;
-        long SEARCH_INDEX = 0;
-
         long result = 0;
 
-        SEARCH_INDEX = collection.size() / 2; // Always update middle index
+        SEARCH_ELEMENT = collection.size() / 2; // Always update middle index
 
         switch (testType) {
+            case SEARCH_BY_INDEX : {
+                result = measureSearchByIndex(collection, SEARCH_ELEMENT);
+                break;
+            }
             case ADD: {
-                //addTime = measureAddition(collection, ADDITIONAL_SIZE);
                 result = measureAddition(collection, ADDITIONAL_SIZE);
                 break;
             }
-            case SEARCH_ELEMENT : {
-                //searchTime = measureSearch(collection, (long) SEARCH_INDEX);
-                result = measureSearch(collection, SEARCH_INDEX);
+            case SEARCH_BY_VALUE : {
+                result = measureSearchForElement(collection, SEARCH_ELEMENT);
                 break;
             }
             case REMOVE: {
-                //removeTime = measureRemoval(collection, REMOVAL_INTERVAL);
                 result = measureRemoval(collection, REMOVAL_INTERVAL);
-                break;
-            }
-            case SEARCH_INDEX: {
-                //SEARCH_INDEX = collection.size() / 2;
-                result = SEARCH_INDEX;
                 break;
             }
             /* case NEW_TEST_TYPE:*/
@@ -116,6 +106,20 @@ class IntegerTestExecutor implements TestExecutor<Integer> {
             }
         }
         return new TestResult(result, settings);
+    }
+
+    private long measureSearchByIndex(Collection<Integer> collection, int index) {
+        long startTime = System.nanoTime();
+        if (collection instanceof List) {
+            List<Integer> list = (List<Integer>) collection;
+            if (index >= 0 && index < list.size()) {
+                list.get(index);
+            }
+            return System.nanoTime() - startTime;
+        } else {
+            System.out.println("Search by index is not available for this type of collection");
+            return 0;
+        }
     }
 
     private long measureAddition(Collection<Integer> collection, int additionalSize) {
@@ -127,28 +131,9 @@ class IntegerTestExecutor implements TestExecutor<Integer> {
         return System.nanoTime() - startTime;
     }
 
-    private long measureSearch(Collection<Integer> collection, long index) {
+    private long measureSearchForElement(Collection<Integer> collection, long index) {
         long startTime = System.nanoTime();
-        if (collection instanceof List) {
-            List<Integer> list = (List<Integer>) collection;
-            list.get((int)index); // Indexed access for lists
-        } else {
-            Iterator<Integer> iterator = collection.iterator();
-            int currentIndex = 0;
-            while (iterator.hasNext()) {
-                Integer elem = iterator.next();
-                if (currentIndex == index) {
-                    break;
-                }
-                currentIndex++;
-            }
-        }
-        return System.nanoTime() - startTime;
-    }
-
-    private long measureContains(Collection<Integer> collection, int value) {
-        long startTime = System.nanoTime();
-        collection.contains(value);
+        collection.contains(index); // Look for an exact object
         return System.nanoTime() - startTime;
     }
 
@@ -162,29 +147,29 @@ class IntegerTestExecutor implements TestExecutor<Integer> {
 class DoubleTestExecutor implements TestExecutor<Double> {
     final int ADDITIONAL_SIZE = 10; // Amount of additional elements to add
     final int REMOVAL_INTERVAL = 2; // Remove every 2nd element
-    int SEARCH_INDEX = 0;           // Index to search (middle element)
+    int SEARCH_ELEMENT = 0;           // Index to search (middle element)
 
     UserSelectionSettings settings = new UserSelectionSettings();
     @Override
     public TestResult execute(Collection<Double> collection, TestType testType, UserSelectionSettings settings) {
         long result = 0;
-        SEARCH_INDEX = collection.size() / 2; // Always update middle index
+        SEARCH_ELEMENT  = collection.size() / 2; // Always update middle index
 
         switch (testType) {
+            case SEARCH_BY_INDEX : {
+                result = measureSearchByIndex(collection, SEARCH_ELEMENT);
+                break;
+            }
             case ADD: {
                 result = measureAddition(collection, ADDITIONAL_SIZE);
                 break;
             }
-            case SEARCH_ELEMENT: {
-                result = measureSearch(collection, SEARCH_INDEX);
+            case SEARCH_BY_VALUE : {
+                result = measureSearchForElement(collection, SEARCH_ELEMENT );
                 break;
             }
             case REMOVE: {
                 result = measureRemoval(collection, REMOVAL_INTERVAL);
-                break;
-            }
-            case SEARCH_INDEX: {
-                result = SEARCH_INDEX;
                 break;
             }
             /*add new test cas : ...*/
@@ -193,6 +178,20 @@ class DoubleTestExecutor implements TestExecutor<Double> {
             }
         }
         return new TestResult(result, settings);
+    }
+
+    private long measureSearchByIndex(Collection<Double> collection, int index) {
+        long startTime = System.nanoTime();
+        if (collection instanceof List) {
+            List<Double> list = (List<Double>) collection;
+            if (index >= 0 && index < list.size()) {
+                list.get(index);
+            }
+            return System.nanoTime() - startTime;
+        } else {
+            System.out.println("Search by index is not available for this type of collection");
+            return 0;
+        }
     }
 
     private long measureAddition(Collection<Double> collection, int additionalSize) {
@@ -204,21 +203,13 @@ class DoubleTestExecutor implements TestExecutor<Double> {
         return System.nanoTime() - startTime;
     }
 
-    private long measureSearch(Collection<Double> collection, int index) {
+    private long measureSearchForElement(Collection<Double> collection, int index) {
         long startTime = System.nanoTime();
         if (collection instanceof List) {
             List<Double> list = (List<Double>) collection;
             list.get(index); // Indexed access for lists
         } else {
-            Iterator<Double> iterator = collection.iterator();
-            int currentIndex = 0;
-            while (iterator.hasNext()) {
-                Double elem = iterator.next();
-                if (currentIndex == index) {
-                    break;
-                }
-                currentIndex++;
-            }
+            collection.contains(index); // Look for an exact object
         }
         return System.nanoTime() - startTime;
     }
@@ -240,28 +231,28 @@ class DoubleTestExecutor implements TestExecutor<Double> {
 class PersonTestExecutor implements TestExecutor<Person> {
     final int ADDITIONAL_SIZE = 1;
     final int REMOVAL_INTERVAL = 2;
-    int SEARCH_INDEX = 0;
+    int SEARCH_ELEMENT  = 0;
 
     @Override
     public TestResult execute(Collection<Person> collection, TestType testType, UserSelectionSettings settings) {
         long result = 0;
-        SEARCH_INDEX = collection.size() / 2;
+        SEARCH_ELEMENT  = collection.size() / 2;
 
         switch (testType) {
+            case SEARCH_BY_INDEX : {
+                result = measureSearchByIndex(collection, SEARCH_ELEMENT);
+                break;
+            }
             case ADD: {
                 result = measureAddition(collection, ADDITIONAL_SIZE);
                 break;
             }
-            case SEARCH_ELEMENT: {
-                result = measureSearch(collection, SEARCH_INDEX);
+            case SEARCH_BY_VALUE : {
+                result = measureSearchForElement(collection, SEARCH_ELEMENT );
                 break;
             }
             case REMOVE: {
                 result = measureRemoval(collection, REMOVAL_INTERVAL);
-                break;
-            }
-            case SEARCH_INDEX: {
-                result = SEARCH_INDEX;
                 break;
             }
             /*add test*/
@@ -270,6 +261,20 @@ class PersonTestExecutor implements TestExecutor<Person> {
             }
         }
         return new TestResult(result, settings);
+    }
+
+    private long measureSearchByIndex(Collection<Person> collection, int index) {
+        long startTime = System.nanoTime();
+        if (collection instanceof List) {
+            List<Person> list = (List<Person>) collection;
+            if (index >= 0 && index < list.size()) {
+                list.get(index);
+            }
+            return System.nanoTime() - startTime;
+        } else {
+            System.out.println("Search by index is not available for this type of collection");
+            return 0;
+        }
     }
 
     private long measureAddition(Collection<Person> collection, int additionalSize) {
@@ -285,26 +290,9 @@ class PersonTestExecutor implements TestExecutor<Person> {
         return System.nanoTime() - startTime;
     }
 
-    private long measureSearch(Collection<Person> collection, int index) {
+    private static long measureSearchForElement(Collection<Person> collection, int intElement) {
         long startTime = System.nanoTime();
-        boolean found = false;
-
-        if (collection instanceof List) {
-            List<Person> list = (List<Person>) collection;
-            if (index >= 0 && index < list.size()) {
-                found = list.get(index) != null;
-            }
-        } else {
-            int i = 0;
-            for (Person p : collection) {
-                if (i == index) {
-                    found = p != null;
-                    break;
-                }
-                i++;
-            }
-        }
-
+        collection.contains(new Person("name" +intElement , intElement % 80)); // Look for an exact object
         return System.nanoTime() - startTime;
     }
 
@@ -319,28 +307,28 @@ class MyColorTestExecutor implements TestExecutor<MyColor> {
 
     final int ADDITIONAL_SIZE = 1;
     final int DARK_THRESHOLD = 100;
-    int SEARCH_INDEX = 0; // We'll search the middle color for simplicity
+    int SEARCH_ELEMENT  = 0; // We'll search the middle color for simplicity
 
     @Override
     public TestResult execute(Collection<MyColor> collection, TestType testType, UserSelectionSettings settings) {
         long result = 0;
-        SEARCH_INDEX = collection.size() / 2; // Always update middle index
+        SEARCH_ELEMENT  = collection.size() / 2; // Always update middle index
 
         switch (testType) {
+            case SEARCH_BY_INDEX : {
+                result = measureSearchByIndex( collection, SEARCH_ELEMENT);
+                break;
+            }
             case ADD: {
                 result = measureAddition(collection, ADDITIONAL_SIZE);
                 break;
             }
-            case SEARCH_ELEMENT: {
-                result = measureSearch(collection, SEARCH_INDEX);
+            case SEARCH_BY_VALUE: {
+                result = measureSearchForElement(collection, SEARCH_ELEMENT );
                 break;
             }
             case REMOVE: {
                 result = measureRemoval(collection, DARK_THRESHOLD);
-                break;
-            }
-            case SEARCH_INDEX: {
-                result = SEARCH_INDEX;
                 break;
             }
             /*add test*/
@@ -349,6 +337,20 @@ class MyColorTestExecutor implements TestExecutor<MyColor> {
             }
         }
         return new TestResult(result, settings);
+    }
+
+    private long measureSearchByIndex(Collection<MyColor> collection, int index) {
+        long startTime = System.nanoTime();
+        if (collection instanceof List) {
+            List<MyColor> list = (List<MyColor>) collection;
+            if (index >= 0 && index < list.size()) {
+                list.get(index);
+            }
+            return System.nanoTime() - startTime;
+        } else {
+            System.out.println("Search by index is not available for this type of collection");
+            return 0;
+        }
     }
 
     private long measureAddition(Collection<MyColor> collection, int additionalSize) {
@@ -362,26 +364,9 @@ class MyColorTestExecutor implements TestExecutor<MyColor> {
         return System.nanoTime() - startTime;
     }
 
-    private long measureSearch(Collection<MyColor> collection, int index) {
+    private long measureSearchForElement(Collection<MyColor> collection, int index) {
         long startTime = System.nanoTime();
-        boolean found = false;
-
-        if (collection instanceof List) {
-            List<MyColor> list = (List<MyColor>) collection;
-            if (index >= 0 && index < list.size()) {
-                found = list.get(index) != null;
-            }
-        } else {
-            int i = 0;
-            for (MyColor color : collection) {
-                if (i == index) {
-                    found = color != null;
-                    break;
-                }
-                i++;
-            }
-        }
-
+        collection.contains(new MyColor(index % 255, index + 1 % 255, index + 2 % 255));
         return System.nanoTime() - startTime;
     }
 
@@ -398,28 +383,28 @@ class LocalDateTimeExecutor implements TestExecutor<LocalDateTime> {
 
     final int ADDITIONAL_SIZE = 1;
     final int YEAR_THRESHOLD = 2020;
-    int SEARCH_INDEX = 0; // Will update dynamically
+    int SEARCH_ELEMENT  = 0; // Will update dynamically
 
     @Override
     public TestResult execute(Collection<LocalDateTime> collection, TestType testType, UserSelectionSettings settings) {
         long result = 0;
-        SEARCH_INDEX = collection.size() / 2; // Update middle index
+        SEARCH_ELEMENT  = collection.size() / 2; // Update middle index
 
         switch (testType) {
+            case SEARCH_BY_INDEX: {
+                result = measureSearchByIndex(collection, SEARCH_ELEMENT);
+                break;
+            }
             case ADD: {
                 result = measureAddition(collection, ADDITIONAL_SIZE);
                 break;
             }
-            case SEARCH_ELEMENT: {
-                result = measureSearch(collection, SEARCH_INDEX);
+            case SEARCH_BY_VALUE: {
+                result = measureSearchForElement(collection, SEARCH_ELEMENT );
                 break;
             }
             case REMOVE: {
                 result = measureRemoval(collection, YEAR_THRESHOLD);
-                break;
-            }
-            case SEARCH_INDEX: {
-                result = SEARCH_INDEX;
                 break;
             }
             /*add test*/
@@ -428,6 +413,20 @@ class LocalDateTimeExecutor implements TestExecutor<LocalDateTime> {
             }
         }
         return new TestResult(result, settings);
+    }
+
+    private long measureSearchByIndex(Collection<LocalDateTime> collection, int index) {
+        long startTime = System.nanoTime();
+        if (collection instanceof List) {
+            List<LocalDateTime> list = (List<LocalDateTime>) collection;
+            if (index >= 0 && index < list.size()) {
+                list.get(index);
+            }
+            return System.nanoTime() - startTime;
+        } else {
+            System.out.println("Search by index is not available for this type of collection");
+            return 0;
+        }
     }
 
     private long measureAddition(Collection<LocalDateTime> collection, int additionalSize) {
@@ -441,26 +440,9 @@ class LocalDateTimeExecutor implements TestExecutor<LocalDateTime> {
         return System.nanoTime() - startTime;
     }
 
-    private long measureSearch(Collection<LocalDateTime> collection, int index) {
+    private long measureSearchForElement(Collection<LocalDateTime> collection, int index) {
         long startTime = System.nanoTime();
-        boolean found = false;
-
-        if (collection instanceof List) {
-            List<LocalDateTime> list = (List<LocalDateTime>) collection;
-            if (index >= 0 && index < list.size()) {
-                found = list.get(index) != null;
-            }
-        } else {
-            int i = 0;
-            for (LocalDateTime dt : collection) {
-                if (i == index) {
-                    found = dt != null;
-                    break;
-                }
-                i++;
-            }
-        }
-
+        collection.contains(LocalDateTime.now().plusSeconds(index));
         return System.nanoTime() - startTime;
     }
 
@@ -477,27 +459,27 @@ class ComplexNumberExecutor implements TestExecutor<ComplexNumber> {
 
     private final int ADDITIONAL_SIZE = 1;
     private final int REAL_THRESHOLD = 5;
-    private int SEARCH_INDEX = 0; // Will dynamically update
+    private int SEARCH_ELEMENT  = 0; // Will dynamically update
 
     @Override
     public TestResult execute(Collection<ComplexNumber> collection, TestType testType, UserSelectionSettings settings) {
         long result = 0;
-        SEARCH_INDEX = collection.size() / 2; // Update middle index
+        SEARCH_ELEMENT  = collection.size() / 2; // Update middle index
         switch (testType) {
+            case SEARCH_BY_INDEX: {
+                result = measureSearchByIndex(collection, SEARCH_ELEMENT);
+                break;
+            }
             case ADD: {
                 result = measureAddition(collection, ADDITIONAL_SIZE);
                 break;
             }
-            case SEARCH_ELEMENT: {
-                result = measureSearch(collection, SEARCH_INDEX);
+            case SEARCH_BY_VALUE: {
+                result = measureSearchForElement(collection, SEARCH_ELEMENT );
                 break;
             }
             case REMOVE: {
                 result = measureRemoval(collection, REAL_THRESHOLD);
-                break;
-            }
-            case SEARCH_INDEX: {
-                result = SEARCH_INDEX;
                 break;
             }
             /*add test*/
@@ -506,6 +488,20 @@ class ComplexNumberExecutor implements TestExecutor<ComplexNumber> {
             }
         }
         return new TestResult(result, settings);
+    }
+
+    private long measureSearchByIndex(Collection<ComplexNumber> collection, int index) {
+        long startTime = System.nanoTime();
+        if (collection instanceof List) {
+            List<ComplexNumber> list = (List<ComplexNumber>) collection;
+            if (index >= 0 && index < list.size()) {
+                list.get(index);
+            }
+            return System.nanoTime() - startTime;
+        } else {
+            System.out.println("Search by index is not available for this type of collection");
+            return 0;
+        }
     }
 
     private long measureAddition(Collection<ComplexNumber> collection, int additionalSize) {
@@ -519,26 +515,9 @@ class ComplexNumberExecutor implements TestExecutor<ComplexNumber> {
         return System.nanoTime() - startTime;
     }
 
-    private long measureSearch(Collection<ComplexNumber> collection, int index) {
+    private long measureSearchForElement(Collection<ComplexNumber> collection, int index) {
         long startTime = System.nanoTime();
-        boolean found = false;
-
-        if (collection instanceof List) {
-            List<ComplexNumber> list = (List<ComplexNumber>) collection;
-            if (index >= 0 && index < list.size()) {
-                found = list.get(index) != null;
-            }
-        } else {
-            int i = 0;
-            for (ComplexNumber number : collection) {
-                if (i == index) {
-                    found = number != null;
-                    break;
-                }
-                i++;
-            }
-        }
-
+        collection.contains(new ComplexNumber(index, index));
         return System.nanoTime() - startTime;
     }
 
@@ -680,7 +659,7 @@ class TestResult {
     public void PresentResult(PresentationFormat format) {
         switch (format) {
             case CSV_FILE -> {
-                try (FileWriter writer = new FileWriter("D:\\4work\\study\\GUI_Project3\\S31402Project01\\src\\results.csv", true)) {
+                try (FileWriter writer = new FileWriter("../results.csv", true)) {
                     writer.write(this.toString() + "\n");
                     System.out.println("Result written to CSV file.");
                 } catch (IOException e) {
@@ -698,7 +677,7 @@ class TestResult {
                 + ", Number of Elements: " + settings.numElements
                 + ", Collection Type: " + settings.collectionType
                 + ", Test Type: " + settings.testType
-                + ", Result: " + result + " ns";
+                + ", Final Testing Result: " + result + " ns";
     }
 }
 
@@ -721,6 +700,17 @@ class UserSelectionSettings {
 }
 /*create new object*/
 
+class CollectionFactory {
+    public static <T> Collection<T> create(CollectionType type, List<T> data) {
+        return switch (type) {
+            case ARRAYLIST -> new ArrayList<>(data);
+            case LINKEDLIST -> new LinkedList<>(data);
+            case HASHSET -> new HashSet<>(data);
+            case TREESET -> new TreeSet<>(data);
+        };
+    }
+}
+
 class S31402Project01 <T> {
     public static void main(String[] args) {
         UserSelectionSettings selection = new UserSelectionSettings();
@@ -729,244 +719,33 @@ class S31402Project01 <T> {
         System.out.println("Welcome to the Collection Performance Tester!");
         selection.inputType = askForEnumByNumber(scanner, "Choose elements type for collection:\n1. INTEGER\n2. DOUBLE\n3. PERSON\n4. MYCOLOR\n5. LOCALDATATIME\n6. COMPLEXNUMBER", InputType.class);
         selection.collectionType = askForEnumByNumber(scanner, "Choose collection type:\n1. ARRAYLIST\n2. LINKEDLIST\n3. HASHSET\n4. TREESET", CollectionType.class);
-        selection.testType = askForEnumByNumber(scanner, "Choose test type:\n1 ADD, \n2 SEARCH_ELEMENT, \n3 REMOVE, \n4 CHECK_EXISTENCE", TestType.class);
+        selection.testType = askForEnumByNumber(scanner, "Choose test type:\n1 ADD, \n2 SEARCH_BY_INDEX, \n3 REMOVE, \n4 SEARCH_BY_VALUE", TestType.class);
         selection.presentationFormat = askForEnumByNumber(scanner, "Choose presentation format:\n1. CONSOLE\n2. CSV_FILE", PresentationFormat.class);
-        selection.numElements = askForRangeByInt(scanner, "Enter number of generated elements (100, 500, 1000, 10000, or custom > 0): ");
+        selection.numElements = askForRangeByInt(scanner, "Enter number of generated elements (100, 500, 1000, 10000, or custom > 100): ");
 
         selection.displaySummary();
         scanner.close();
 
         TestResult result = null;
-        switch (selection.collectionType) {
-            case ARRAYLIST -> {
-                result = processArrayList(selection);
-            }
-            case LINKEDLIST -> {
-                result = processLinkedList(selection);
-            }
-            case HASHSET -> {
-                result = processHashSet(selection);
-            }
-            case TREESET -> {
-                result = processTreeSet(selection);
-            }
-            /*add new container type*/
+
+        switch (selection.inputType) {
+            case INTEGER -> result = process(selection, new IntegerDataGenerator(), new IntegerTestExecutor());
+            case DOUBLE -> result = process(selection, new DoubleDataGenerator(), new DoubleTestExecutor());
+            case PERSON -> result = process(selection, new PersonDataGenerator(), new PersonTestExecutor());
+            case MYCOLOR -> result = process(selection, new MyColorDataGenerator(), new MyColorTestExecutor());
+            case LOCALDATATIME ->
+                    result = process(selection, new LocalDateTimeDataGenerator(), new LocalDateTimeExecutor());
+            case COMPLEXNUMBER ->
+                    result = process(selection, new ComplexNumberDataGenerator(), new ComplexNumberExecutor());
         }
+
         result.PresentResult(selection.presentationFormat);
     }
 
-    private static TestResult processTreeSet(UserSelectionSettings selection) {
-        TestResult result = null;
-        switch (selection.inputType) {
-            case INTEGER -> {
-                DataGenerator<Integer> generatorLong = new IntegerDataGenerator();
-                List<Integer> collectionLongs = generatorLong.generate(selection.numElements);
-                TreeSet<Integer> treeSet = new TreeSet<>(collectionLongs);
-                TestExecutor<Integer> test_executor_integer = new IntegerTestExecutor();
-                result = test_executor_integer.execute(treeSet, selection.testType, selection);
-            }
-            case DOUBLE -> {
-                DataGenerator<Double> generatorDouble = new DoubleDataGenerator();
-                List<Double> collectionDouble = generatorDouble.generate(selection.numElements);
-                TreeSet<Double> treeSet = new TreeSet<>(collectionDouble);
-                TestExecutor <Double> doubleTestExecutor = new DoubleTestExecutor();
-                result = doubleTestExecutor.execute(treeSet, selection.testType, selection);
-            }
-            case PERSON -> {
-                DataGenerator<Person> generatorPerson = new PersonDataGenerator();
-                List<Person> collectionPerson = generatorPerson.generate(selection.numElements);
-                TreeSet<Person> treeSet = new TreeSet<>(collectionPerson);
-                TestExecutor <Person> personTestExecutor = new PersonTestExecutor();
-                result = personTestExecutor.execute(treeSet, selection.testType, selection);
-            }
-            case MYCOLOR -> {
-                DataGenerator <MyColor> generatorColor = new MyColorDataGenerator();
-                List<MyColor> collectionMyColor = generatorColor.generate(selection.numElements);
-                TreeSet<MyColor> treeSet = new TreeSet<>(collectionMyColor);
-                TestExecutor <MyColor> myColorTestExecutor = new MyColorTestExecutor();
-                result = myColorTestExecutor.execute(treeSet, selection.testType, selection);
-            }
-            case LOCALDATATIME -> {
-                DataGenerator<LocalDateTime> generatorLocalData = new IntegerDateTimeDataGenerator();
-                List<LocalDateTime> collectionLocalData = generatorLocalData.generate(selection.numElements);
-                TreeSet<LocalDateTime> treeSet = new TreeSet<>(collectionLocalData);
-                TestExecutor <LocalDateTime> localDataTimeExecutor = new LocalDateTimeExecutor();
-                result = localDataTimeExecutor.execute(treeSet, selection.testType, selection);
-            }
-            case COMPLEXNUMBER -> {
-                DataGenerator<ComplexNumber> generatorComplexNumber = new ComplexNumberDataGenerator();
-                List<ComplexNumber> collectionComplexNumber = generatorComplexNumber.generate(selection.numElements);
-                TreeSet<ComplexNumber> treeSet = new TreeSet<>(collectionComplexNumber);
-                TestExecutor <ComplexNumber> complexNumberTestExecutor = new ComplexNumberExecutor();
-                result = complexNumberTestExecutor.execute(treeSet, selection.testType, selection);
-            }
-        }
-        return result;
-    }
-
-    private static TestResult processHashSet(UserSelectionSettings selection) {
-        TestResult result = null;
-        switch (selection.inputType) {
-            case INTEGER -> {
-                DataGenerator<Integer> generatorLong = new IntegerDataGenerator();
-                List<Integer> collectionLongs = generatorLong.generate(selection.numElements);
-                HashSet<Integer> hashSet = new HashSet<>(collectionLongs);
-                TestExecutor<Integer> test_executor_integer = new IntegerTestExecutor();
-                result = test_executor_integer.execute(hashSet, selection.testType, selection);
-            }
-            case DOUBLE -> {
-                DataGenerator<Double> generatorDouble = new DoubleDataGenerator();
-                List<Double> collectionDouble = generatorDouble.generate(selection.numElements);
-
-                HashSet<Double> hashSet = new HashSet<>(collectionDouble);
-                TestExecutor <Double> doubleTestExecutor = new DoubleTestExecutor();
-                result = doubleTestExecutor.execute(hashSet, selection.testType, selection);
-            }
-            case PERSON -> {
-                DataGenerator<Person> generatorPerson = new PersonDataGenerator();
-                List<Person> collectionPerson = generatorPerson.generate(selection.numElements);
-                HashSet<Person> hashSet = new HashSet<>(collectionPerson);
-                TestExecutor <Person> personTestExecutor = new PersonTestExecutor();
-                result = personTestExecutor.execute(hashSet, selection.testType, selection);
-            }
-            case MYCOLOR -> {
-                DataGenerator <MyColor> generatorColor = new MyColorDataGenerator();
-                List<MyColor> collectionMyColor = generatorColor.generate(selection.numElements);
-                HashSet<MyColor> hashSet = new HashSet<>(collectionMyColor);
-                TestExecutor <MyColor> myColorTestExecutor = new MyColorTestExecutor();
-                result = myColorTestExecutor.execute(hashSet, selection.testType, selection);
-            }
-            case LOCALDATATIME -> {
-                DataGenerator<LocalDateTime> generatorLocalData = new IntegerDateTimeDataGenerator();
-                List<LocalDateTime> collectionLocalData = generatorLocalData.generate(selection.numElements);
-                HashSet<LocalDateTime> hashSet = new HashSet<>(collectionLocalData);
-                TestExecutor <LocalDateTime> localDataTimeExecutor = new LocalDateTimeExecutor();
-                result = localDataTimeExecutor.execute(hashSet, selection.testType, selection);
-            }
-            case COMPLEXNUMBER -> {
-                DataGenerator<ComplexNumber> generatorComplexNumber = new ComplexNumberDataGenerator();
-                List<ComplexNumber> collectionComplexNumber = generatorComplexNumber.generate(selection.numElements);
-                HashSet<ComplexNumber> hashSet = new HashSet<>(collectionComplexNumber);
-                TestExecutor <ComplexNumber> complexNumberTestExecutor = new ComplexNumberExecutor();
-                result = complexNumberTestExecutor.execute(hashSet, selection.testType, selection);
-            }
-            /*add type of data*/
-        }
-        return result;
-    }
-
-    private static TestResult processLinkedList(UserSelectionSettings selection) {
-        TestResult result = null;
-        switch (selection.inputType) {
-            case INTEGER -> {
-                DataGenerator<Integer> generatorLong = new IntegerDataGenerator();
-                List<Integer> collectionLongs = generatorLong.generate(selection.numElements);
-                LinkedList<Integer> linkedList = new LinkedList<>(collectionLongs);
-                TestExecutor<Integer> test_executor_integer = new IntegerTestExecutor();
-                result = test_executor_integer.execute(linkedList, selection.testType, selection);
-            }
-            case DOUBLE -> {
-                DataGenerator<Double> generatorDouble = new DoubleDataGenerator();
-                List<Double> collectionDouble = generatorDouble.generate(selection.numElements);
-                LinkedList<Double> linkedList = new LinkedList<>(collectionDouble);
-                TestExecutor <Double> doubleTestExecutor = new DoubleTestExecutor();
-                result = doubleTestExecutor.execute(linkedList, selection.testType, selection);
-            }
-            case PERSON -> {
-                DataGenerator<Person> generatorPerson = new PersonDataGenerator();
-                List<Person> collectionPerson = generatorPerson.generate(selection.numElements);
-                LinkedList<Person> linkedList = new LinkedList<>(collectionPerson);
-                TestExecutor <Person> personTestExecutor = new PersonTestExecutor();
-                result = personTestExecutor.execute(linkedList, selection.testType, selection);
-            }
-            case MYCOLOR -> {
-                DataGenerator <MyColor> generatorColor = new MyColorDataGenerator();
-                List<MyColor> collectionMyColor = generatorColor.generate(selection.numElements);
-                LinkedList<MyColor> linkedList = new LinkedList<>(collectionMyColor);
-                TestExecutor <MyColor> myColorTestExecutor = new MyColorTestExecutor();
-                result = myColorTestExecutor.execute(linkedList, selection.testType, selection);
-            }
-            case LOCALDATATIME -> {
-                DataGenerator<LocalDateTime> generatorLocalData = new IntegerDateTimeDataGenerator();
-                List<LocalDateTime> collectionLocalData = generatorLocalData.generate(selection.numElements);
-                LinkedList<LocalDateTime> linkedList = new LinkedList<>(collectionLocalData);
-                TestExecutor <LocalDateTime> localDataTimeExecutor = new LocalDateTimeExecutor();
-                result = localDataTimeExecutor.execute(linkedList, selection.testType, selection);
-            }
-            case COMPLEXNUMBER -> {
-                DataGenerator<ComplexNumber> generatorComplexNumber = new ComplexNumberDataGenerator();
-                List<ComplexNumber> collectionComplexNumber = generatorComplexNumber.generate(selection.numElements);
-                LinkedList<ComplexNumber> linkedList = new LinkedList<>(collectionComplexNumber);
-                TestExecutor <ComplexNumber> complexNumberTestExecutor = new ComplexNumberExecutor();
-                result = complexNumberTestExecutor.execute(linkedList, selection.testType, selection);
-            }
-            /*add type of data*/
-        }
-        return result;
-    }
-
-    private static TestResult processArrayList(UserSelectionSettings selection) {
-        TestResult result = null;
-        switch (selection.inputType) {
-            case INTEGER -> {
-                DataGenerator<Integer> generatorLong = new IntegerDataGenerator(); //Generate and fill Collections
-                List<Integer> collectionLongs = generatorLong.generate(selection.numElements);//
-                ArrayList<Integer> arrayList = new ArrayList<>(collectionLongs);//
-                TestExecutor<Integer> test_executor_integer = new IntegerTestExecutor();//
-                result = test_executor_integer.execute(arrayList, selection.testType, selection);//
-            }
-            case DOUBLE -> {
-                DataGenerator<Double> generatorDouble = new DoubleDataGenerator();
-                List<Double> collectionDouble = generatorDouble.generate(selection.numElements);
-                ArrayList<Double> arrayList = new ArrayList<>(collectionDouble);
-                TestExecutor <Double> doubleTestExecutor = new DoubleTestExecutor();
-                result = doubleTestExecutor.execute(arrayList, selection.testType, selection);
-            }
-            case PERSON -> {
-                DataGenerator<Person> generatorPerson = new PersonDataGenerator();
-                List<Person> collectionPerson = generatorPerson.generate(selection.numElements);
-                ArrayList<Person> arrayList = new ArrayList<>(collectionPerson);
-                TestExecutor <Person> personTestExecutor = new PersonTestExecutor();
-                result = personTestExecutor.execute(arrayList, selection.testType, selection);
-            }
-            case MYCOLOR -> {
-                DataGenerator <MyColor> generatorColor = new MyColorDataGenerator();
-                List<MyColor> collectionMyColor = generatorColor.generate(selection.numElements);
-                ArrayList<MyColor> arrayList = new ArrayList<>(collectionMyColor);
-                TestExecutor <MyColor> myColorTestExecutor = new MyColorTestExecutor();
-                result = myColorTestExecutor.execute(arrayList, selection.testType, selection);
-            }
-            case LOCALDATATIME -> {
-                DataGenerator<LocalDateTime> generatorLocalData = new IntegerDateTimeDataGenerator();
-                List<LocalDateTime> collectionLocalData = generatorLocalData.generate(selection.numElements);
-                ArrayList<LocalDateTime> arrayList = new ArrayList<>(collectionLocalData);
-                TestExecutor <LocalDateTime> localDataTimeExecutor = new LocalDateTimeExecutor();
-                result = localDataTimeExecutor.execute(arrayList, selection.testType, selection);
-            }
-            case COMPLEXNUMBER -> {
-                DataGenerator<ComplexNumber> generatorComplexNumber = new ComplexNumberDataGenerator();
-                List<ComplexNumber> collectionComplexNumber = generatorComplexNumber.generate(selection.numElements);
-                ArrayList<ComplexNumber> arrayList = new ArrayList<>(collectionComplexNumber);
-                TestExecutor <ComplexNumber> complexNumberTestExecutor = new ComplexNumberExecutor();
-                result = complexNumberTestExecutor.execute(arrayList, selection.testType, selection);
-            }
-            /*add new type of data*/
-        }
-        return result;
-    }
-
-    private static long measureSearch(Collection<Long> collection, int intElement) {
-        long startTime = System.nanoTime();
-        boolean found;
-
-        if (collection instanceof List) {
-            List<Long> list = (List<Long>) collection;
-            found = list.get(intElement) != null; // Indexed access for lists
-        } else {
-            found = collection.contains(intElement); // Optimized for sets
-        }
-
-        return System.nanoTime() - startTime;
+    private static <T> TestResult process(UserSelectionSettings settings, DataGenerator<T> generator, TestExecutor<T> executor) {
+        List<T> generatedData = generator.generate(settings.numElements);
+        Collection<T> collection = CollectionFactory.create(settings.collectionType, generatedData);
+        return executor.execute(collection, settings.testType, settings);
     }
 
     private static <T extends Enum<T>> T askForEnumByNumber(Scanner scanner, String askParameter, Class<T> enumClass) {
